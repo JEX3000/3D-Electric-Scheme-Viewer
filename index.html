@@ -2990,8 +2990,8 @@ function init3d(){
   ct.update();if(!dirty)return;dirty=false;r.render(sc,cam);
   const W=st.clientWidth,H=st.clientHeight,used=[];for(const{e,v}of[...V3].sort((a,b)=>b.b-a.b)){pv.copy(v).project(cam);const x=(pv.x+1)/2*W+8,y=(1-pv.y)/2*H-28,w=e.textContent.length*6.6+14,hit=pv.z>1||x<0||x+w>W||y<52||y>H-82||used.some(u=>x<u[0]+u[2]+3&&x+w+3>u[0]&&y<u[1]+26&&y+26>u[1]);e.style.visibility=hit?'hidden':'visible';if(!hit){used.push([x,y,w]);e.style.transform=`translate(${x}px,${y}px)`}}
  })();
- return{draw,go:(v,q)=>{moved=false;go(v,q)},kill(){dead=true;ro.disconnect();ct.dispose();r.dispose();r.forceContextLoss&&r.forceContextLoss();r.domElement.remove()}}}
-function herbouw(){try{if(R)R.kill();R=null;R=init3d();R.draw();R.go(S.view,true)}catch(e){console.error(e);R=null;$('now').textContent=T('3D werkt niet in deze browser. De kaart en lijsten werken wel.')}}
+ return{draw,vast(){moved=true},stand:()=>goal||[cam.position.clone(),ct.target.clone()],terug(p){cam.position.copy(p[0]);ct.target.copy(p[1]);goal=null;moved=true;dirty=true},go:(v,q)=>{moved=false;go(v,q)},kill(){dead=true;ro.disconnect();ct.dispose();r.dispose();r.forceContextLoss&&r.forceContextLoss();r.domElement.remove()}}}
+function herbouw(houd){try{const p=houd&&R&&R.stand();if(R)R.kill();R=null;R=init3d();R.draw();p?R.terug(p):R.go(S.view,true)}catch(e){console.error(e);R=null;$('now').textContent=T('3D werkt niet in deze browser. De kaart en lijsten werken wel.')}}
 
 /* ---------- kaart van bovenaf ---------- */
 const MW=1000;let MH=440,vb=null,mx,my;
@@ -3109,13 +3109,14 @@ function aanDet(){const all=[...new Set(V.circ.flatMap(c=>c.w))],g=all.filter(w=
 function mid(){const m=$('mid');m.className=(S.map?'kaart':'')+(S.wis?' wissel':'');const w=S.w;$('now').textContent=X(w?naam(w.a[0])+' → '+naam(w.b[0]):S.sel?titel():V.naam);
  $('bus').textContent=T('Bus: '+['doorzichtig','dicht','weg'][S.body]);
  $('views').innerHTML=X([['3d','3D'],['boven','«Boven»'],['links','«Zijkant»'],['voor','«Voor»'],['achter','«Achter»'],['dash','«Dash»'],['stuur','«Stuur»'],['zek','«Kast»']].map(([k,n])=>`<button data-v="${k}" aria-pressed="${S.view===k}">${n}</button>`).join('')+`<button id="kk" aria-pressed="${S.map}">«Kaart»</button>`)}
-function render(cam){nav();det();mid();save();if(R){R.draw();if(cam&&!S.w&&S.view==='3d')R.go('3d')}kaart()}
-function zet(s,houd){S.sel=s;S.w=null;S.p=s?'det':S.p;if(s&&!houd)S.view=s.t==='kast'||s.t==='p'&&V.kind[s.id]==='fuse'?'zek':'3d';if(!s)S.p='nav';render();if(R&&!houd&&!(s&&s.t==='over'))R.go(S.view)}
-function draad(w){S.w=S.w===w?null:w;S.p='det';render()}
+function render(){nav();det();mid();save();if(R)R.draw();kaart()}
+// kiezen verandert nooit het standpunt; alleen de knoppen onder het 3D-beeld doen dat
+function zet(s){S.sel=s;S.w=null;S.p=s?'det':'nav';if(R)R.vast();render()}
+function draad(w){S.w=S.w===w?null:w;S.p='det';if(R)R.vast();render()}
 const vind=n=>n==='w'?S.w:n[0]==='n'?shown[+n.slice(1)]:rijen[+n.slice(1)];
 const stap=d=>{if(!rijen.length)return;const i=rijen.indexOf(S.w);S.w=rijen[(i<0?(d>0?0:rijen.length-1):(i+d+rijen.length)%rijen.length)];S.p='det';render()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(b.id==='bus'){S.body=(S.body+1)%3;if(S.body===1&&/dash|stuur|zek/.test(S.view))S.view='3d';herbouw();mid();save()}
+ if(b.id==='bus'){S.body=(S.body+1)%3;const binnen=S.body===1&&/dash|stuur|zek/.test(S.view);if(binnen)S.view='3d';herbouw(!binnen);mid();save()}
  else if(b.id==='kk'||b.id==='dicht'){S.map=!S.map;mid();save();kaart()}
  else if(b.id==='wis'){S.wis=!S.wis;mid();kaart()}
  else if('x'in d){if(S.w&&S.sel){S.w=null;zet(S.sel,1)}else zet(null)}
